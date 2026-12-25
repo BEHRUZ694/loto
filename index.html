@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="New Year Multiplayer Lotto – Real-time online bingo for up to 50 players" />
+  <title>🎄 New Year Lotto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="src/css/styles.css" />
+  <!-- Confetti library -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <!-- Snowfall canvas -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Toast / Notification container -->
+  <div id="toast-container"></div>
+
+  <!-- ========== HOME SCREEN ========== -->
+  <section id="screen-home" class="screen active">
+    <div class="home-bg-decor">
+      <div class="ornament o1">✨</div>
+      <div class="ornament o2">🎄</div>
+      <div class="ornament o3">❄️</div>
+      <div class="ornament o4">🎁</div>
+      <div class="ornament o5">⭐</div>
+    </div>
+    <div class="home-card">
+      <div class="logo">
+        <span class="logo-icon">🎱</span>
+        <h1>New Year<br><span>Lotto</span></h1>
+        <p class="tagline">Real-time multiplayer • Up to 50 players</p>
+      </div>
+
+      <div class="home-actions">
+        <button id="btn-show-create" class="btn btn-gold btn-lg">
+          <span>✨</span> Create Room
+        </button>
+        <button id="btn-show-join" class="btn btn-outline btn-lg">
+          <span>🚪</span> Join Room
+        </button>
+      </div>
+
+      <!-- Create form -->
+      <div id="form-create" class="form-panel hidden">
+        <h2>Create New Room</h2>
+        <input type="text" id="input-create-name" placeholder="Your name" maxlength="30" autocomplete="off" />
+        <div class="form-actions">
+          <button id="btn-create" class="btn btn-gold">Create & Enter</button>
+          <button id="btn-cancel-create" class="btn btn-ghost">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Join form -->
+      <div id="form-join" class="form-panel hidden">
+        <h2>Join Room</h2>
+        <input type="text" id="input-join-code" placeholder="Room code (e.g. ABC123)" maxlength="6" autocomplete="off" style="text-transform:uppercase" />
+        <input type="text" id="input-join-name" placeholder="Your name" maxlength="30" autocomplete="off" />
+        <div class="form-actions">
+          <button id="btn-join" class="btn btn-gold">Join Room</button>
+          <button id="btn-cancel-join" class="btn btn-ghost">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== LOBBY SCREEN ========== -->
+  <section id="screen-lobby" class="screen">
+    <header class="top-bar">
+      <div class="room-badge">
+        <span class="label">ROOM</span>
+        <span id="lobby-code" class="code">------</span>
+        <button id="btn-copy-code" class="btn-icon" title="Copy code">📋</button>
+      </div>
+      <div class="player-count">
+        <span id="lobby-player-count">1</span> / 50
+      </div>
+    </header>
+
+    <div class="lobby-content">
+      <div class="lobby-info">
+        <h2>Waiting for players…</h2>
+        <p>Share the room code with friends. Host starts the game when ready.</p>
+        <div id="lobby-status-badge" class="status-badge waiting">WAITING</div>
+      </div>
+
+      <div class="player-list-card">
+        <h3>Players <span id="lobby-live-count">(1)</span></h3>
+        <ul id="lobby-player-list" class="player-list"></ul>
+      </div>
+
+      <div id="host-controls-lobby" class="host-controls hidden">
+        <button id="btn-start-game" class="btn btn-gold btn-lg">
+          ▶️ Start Game
+        </button>
+      </div>
+      <div id="guest-waiting" class="guest-waiting">
+        <p>Waiting for host to start the game…</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== GAME SCREEN ========== -->
+  <section id="screen-game" class="screen">
+    <header class="top-bar game-bar">
+      <div class="room-badge small">
+        <span id="game-code" class="code">------</span>
+      </div>
+      <div class="status-area">
+        <span id="game-status-badge" class="status-badge playing">PLAYING</span>
+        <span class="drawn-count"><span id="drawn-count">0</span>/90</span>
+      </div>
+      <div class="player-count">
+        <span id="game-player-count">1</span> players
+      </div>
+    </header>
+
+    <div class="game-layout">
+      <!-- Left / Top: Draw area + controls -->
+      <aside class="draw-panel">
+        <div class="current-number-wrap">
+          <div id="current-number" class="current-number">—</div>
+          <p class="current-label">Current Number</p>
+        </div>
+
+        <div id="host-draw-controls" class="host-draw-controls hidden">
+          <button id="btn-draw" class="btn btn-gold btn-draw">
+            🎲 Draw Number
+          </button>
+          <div class="host-extra-controls">
+            <button id="btn-pause" class="btn btn-outline btn-sm">⏸ Pause</button>
+            <button id="btn-resume" class="btn btn-outline btn-sm hidden">▶️ Resume</button>
+            <button id="btn-restart" class="btn btn-ghost btn-sm">🔄 Restart</button>
+          </div>
+        </div>
+
+        <div class="drawn-history">
+          <h4>Drawn Numbers</h4>
+          <div id="drawn-numbers-grid" class="drawn-grid"></div>
+        </div>
+      </aside>
+
+      <!-- Center: Player cards -->
+      <main class="cards-panel">
+        <h3 class="cards-title">Your Cards <span id="your-name-label"></span></h3>
+        <div id="player-cards" class="cards-container">
+          <!-- Cards injected by JS -->
+        </div>
+      </main>
+
+      <!-- Right / Bottom: Winners + Players -->
+      <aside class="side-panel">
+        <div class="winners-panel">
+          <h4>🏆 Winners</h4>
+          <ul id="winners-list" class="winners-list">
+            <li class="empty">No winners yet</li>
+          </ul>
+        </div>
+        <div class="players-mini">
+          <h4>Players</h4>
+          <ul id="game-player-list" class="player-list mini"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Winner announcement overlay -->
+  <div id="winner-overlay" class="winner-overlay hidden">
+    <div class="winner-card">
+      <div id="winner-icon" class="winner-icon">🎉</div>
+      <h2 id="winner-title">First Row!</h2>
+      <p id="winner-message">PlayerName completed Card 1</p>
+    </div>
+  </div>
+
+  <!-- Loading overlay -->
+  <div id="loading" class="loading hidden">
+    <div class="spinner"></div>
+    <p id="loading-text">Loading…</p>
+  </div>
+
+  <script type="module" src="src/js/config.js"></script>
+  <script type="module" src="src/js/app.js"></script>
+</body>
+</html>
